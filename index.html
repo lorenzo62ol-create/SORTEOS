@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gestor de Sorteos — Index</title>
+
+  <!-- =========================
+       CONFIGURACIÓN RÁPIDA
+       Cambia estos valores aquí para personalizar por defecto
+       ========================= -->
+  <script>
+    // Valores por defecto (puedes editar aquí)
+    window.SORTEO_CONFIG = {
+      organizerWhatsApp: "PASTE_WHATSAPP_NUMBER_HERE", // Ej: +526481463485  (sin espacios al final)
+      titulo: "Gran Sorteo",
+      subtitulo: "¡Participa y gana premios increíbles!",
+      defaultTickets: 100,
+      primaryColor: "#2b8aef",
+      accentColor: "#2bd37f",
+      availableColor: "#e9f7ff",
+      reservedColor: "#d1d5db", // gris para apartados
+      selectedColor: "#1d4ed8"
+    };
+  </script>
+
+  <style>
+    :root{
+      --primary: #2b8aef;
+      --accent: #2bd37f;
+      --bg: #fbfdff;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --available: #e9f7ff;
+      --reserved: #d1d5db;
+      --selected: #1d4ed8;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    /* Layout */
+    body{ margin:0; background:var(--bg); color:#0f172a; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+    .container{ max-width:1100px; margin:28px auto; padding:20px; }
+    header{ display:flex; gap:20px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .title { display:flex; gap:14px; align-items:center; }
+    .logo {
+      width:64px; height:64px; border-radius:12px;
+      background:linear-gradient(180deg,var(--primary),var(--accent));
+      display:flex; align-items:center; justify-content:center; color:white;
+      font-weight:700; font-size:20px; box-shadow:0 6px 18px rgba(0,0,0,0.08);
+    }
+    h1{ margin:0; font-size:20px; letter-spacing:-0.3px; }
+    p.lead{ margin:0; color:var(--muted); font-size:13px; }
+
+    /* Top controls */
+    .controls{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    input[type="number"], input[type="text"]{ padding:10px 12px; border-radius:10px; border:1px solid #e6edf3; min-width:140px; }
+    .btn{ background:var(--primary); color:white; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:600; box-shadow:0 6px 18px rgba(43,138,239,0.15);}
+    .btn.ghost{ background:transparent; color:var(--primary); border:1px solid rgba(43,138,239,0.18); box-shadow:none; }
+    .btn.warn{ background:#f97316; box-shadow:0 6px 18px rgba(249,115,22,0.14); }
+
+    /* Grid */
+    .panel { background:var(--card); border-radius:14px; padding:18px; box-shadow:0 8px 28px rgba(12,15,20,0.04); }
+    .grid{ margin-top:12px; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); }
+    .ticket{
+      user-select:none;
+      border-radius:8px; padding:10px; text-align:center; cursor:pointer;
+      font-weight:700; color:#0b1220;
+      box-shadow: 0 2px 6px rgba(6,8,15,0.04);
+      transition: transform .06s ease, box-shadow .06s ease;
+      border:2px solid transparent;
+    }
+    .ticket:hover{ transform: translateY(-4px); box-shadow:0 12px 24px rgba(6,8,15,0.06); }
+    .ticket.available{ background:var(--available); }
+    .ticket.reserved{ background:var(--reserved); cursor:not-allowed; color:#374151; opacity:0.95; }
+    .ticket.selected{ background:var(--selected); color:white; border-color:rgba(255,255,255,0.12); }
+
+    /* Form */
+    .form-row{ display:flex; gap:12px; margin-top:12px; align-items:center; flex-wrap:wrap; }
+    .form-row input{ flex:1; }
+    .summary{ margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    /* Settings panel */
+    details{ margin-left:6px; }
+    .settings { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); margin-top:12px; }
+    label{ font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
+    small.help{ color:var(--muted); }
+
+    /* footer */
+    footer{ margin-top:18px; text-align:center; color:var(--muted); font-size:13px; }
+
+    /* Responsive tweaks */
+    @media (max-width:640px){ .title h1{ font-size:18px; } .logo{ width:52px; height:52px; font-size:18px; } }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo" id="logoText">S</div>
+        <div>
+          <h1 id="sorteoTitle">Gran Sorteo</h1>
+          <p class="lead" id="sorteoSubtitle">Subtítulo del sorteo</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);">Boletos (número)</label>
+          <input id="inputTicketCount" type="number" min="1" step="1" value="100" />
+        </div>
+
+        <button class="btn" id="btnGenerate">Generar</button>
+
+        <details>
+          <summary class="btn ghost">Configuración ⚙️</summary>
+          <div class="panel settings" style="margin-top:10px;">
+            <div>
+              <label>Nombre del sorteo</label>
+              <input id="configTitle" type="text" placeholder="Nombre del sorteo" />
+            </div>
+            <div>
+              <label>Subtítulo / Descripción</label>
+              <input id="configSubtitle" type="text" placeholder="Descripción" />
+            </div>
+            <div>
+              <label>Número de WhatsApp (organizador)</label>
+              <input id="configWhatsApp" type="text" placeholder="+521234567890" />
+              <small class="help">Este número es al que se abrirá el chat para recibir el comprobante.</small>
+            </div>
+            <div>
+              <label>Color primario</label>
+              <input id="configPrimary" type="color" />
+            </div>
+            <div>
+              <label>Color acento</label>
+              <input id="configAccent" type="color" />
+            </div>
+            <div>
+              <label>Acción rápida</label>
+              <div style="display:flex;gap:8px;">
+                <button class="btn ghost" id="btnExport">Exportar reservados</button>
+                <button class="btn warn" id="btnClearAll">Limpiar TODO</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Boletos</strong>
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">Selecciona los boletos que quieras apartar.</div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="width:14px;height:14px;border-radius:4px;background:var(--available);display:inline-block;border:1px solid rgba(0,0,0,0.03)"></span><small class="help">Disponible</small>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="width:14px;height:14px;border-radius:4px;background:var(--selected);display:inline-block;"></span><small class="help">Seleccionado</small>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="width:14px;height:14px;border-radius:4px;background:var(--reserved);display:inline-block;"></span><small class="help">Apartado</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" id="gridTickets" style="margin-top:12px;"></div>
+
+        <div class="form-row" style="margin-top:16px;">
+          <input id="buyerName" type="text" placeholder="Tu nombre completo" />
+          <input id="buyerPhone" type="text" placeholder="Tu teléfono (ej. 6481234567)" />
+          <button class="btn" id="btnSendWhats">Enviar por WhatsApp</button>
+          <button class="btn ghost" id="btnCancelSelection">Cancelar selección</button>
+        </div>
+
+        <div class="summary">
+          <div id="selectedList" style="font-size:14px;color:var(--muted)">Boletos seleccionados: <strong id="countSelected">0</strong></div>
+          <div style="margin-left:auto;">
+            <small class="help">Comprobante: se abrirá WhatsApp con el mensaje y al confirmar por tu parte quedarán marcados como apartados.</small>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div>Hecho con ♥ — Interfaz personalizable. Cambia el texto y colores en Configuración.</div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    /************************************************************************
+     *  Lógica principal de la página de sorteos
+     *  - Genera boletos
+     *  - Selección / deselección
+     *  - Marcar como apartado (reservado) al enviar por WhatsApp
+     *  - Persiste 'reserved' en localStorage
+     *  - Panel de configuración para personalizar texto y colores
+     ************************************************************************/
+
+    // --- Helper para storage ---
+    const STORAGE_KEY = "sorteo_reserved_v1"; // guarda los boletos apartados
+    function loadReserved() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch(e) { return []; }
+    }
+    function saveReserved(arr) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    }
+
+    // Estado
+    let state = {
+      totalTickets: window.SORTEO_CONFIG.defaultTickets || 100,
+      reserved: new Set(loadReserved()),
+      selected: new Set(),
+      organizerWhatsApp: window.SORTEO_CONFIG.organizerWhatsApp || ""
+    };
+
+    // Elementos DOM
+    const gridEl = document.getElementById("gridTickets");
+    const inputCount = document.getElementById("inputTicketCount");
+    const btnGenerate = document.getElementById("btnGenerate");
+    const btnSendWhats = document.getElementById("btnSendWhats");
+    const btnCancel = document.getElementById("btnCancelSelection");
+    const buyerName = document.getElementById("buyerName");
+    const buyerPhone = document.getElementById("buyerPhone");
+    const countSelected = document.getElementById("countSelected");
+    const selectedList = document.getElementById("selectedList");
+
+    // Config UI
+    const configTitle = document.getElementById("configTitle");
+    const configSubtitle = document.getElementById("configSubtitle");
+    const configWhats = document.getElementById("configWhatsApp");
+    const configPrimary = document.getElementById("configPrimary");
+    const configAccent = document.getElementById("configAccent");
+    const btnClearAll = document.getElementById("btnClearAll");
+    const btnExport = document.getElementById("btnExport");
+
+    // Header elements
+    const headerTitle = document.getElementById("sorteoTitle");
+    const headerSubtitle = document.getElementById("sorteoSubtitle");
+    const logoText = document.getElementById("logoText");
+
+    // Inicializa config por defecto en UI
+    function initConfigUI(){
+      const cfg = window.SORTEO_CONFIG || {};
+      inputCount.value = cfg.defaultTickets || 100;
+      configTitle.value = cfg.titulo || "";
+      configSubtitle.value = cfg.subtitulo || "";
+      configWhats.value = cfg.organizerWhatsApp || "";
+      configPrimary.value = cfg.primaryColor || "#2b8aef";
+      configAccent.value = cfg.accentColor || "#2bd37f";
+
+      // aplica valores visuales
+      applyTheme(cfg.primaryColor, cfg.accentColor, cfg.availableColor, cfg.reservedColor, cfg.selectedColor);
+      headerTitle.textContent = cfg.titulo || "Sorteo";
+      headerSubtitle.textContent = cfg.subtitulo || "";
+      logoText.textContent = (cfg.titulo || "S").slice(0,1).toUpperCase();
+      state.organizerWhatsApp = cfg.organizerWhatsApp || "";
+    }
+
+    // Aplica CSS vars
+    function applyTheme(primary, accent, available, reserved, selected) {
+      if(primary) document.documentElement.style.setProperty('--primary', primary);
+      if(accent)  document.documentElement.style.setProperty('--accent', accent);
+      if(available) document.documentElement.style.setProperty('--available', available);
+      if(reserved) document.documentElement.style.setProperty('--reserved', reserved);
+      if(selected) document.documentElement.style.setProperty('--selected', selected);
+    }
+
+    // Genera la cuadrícula
+    function renderGrid(){
+      gridEl.innerHTML = "";
+      const n = parseInt(state.totalTickets) || 0;
+      if(n <= 0) return;
+      for(let i=1;i<=n;i++){
+        const div = document.createElement("div");
+        div.className = "ticket";
+        div.textContent = i;
+        div.dataset.num = i;
+        if(state.reserved.has(String(i))){
+          div.classList.add("reserved");
+        } else if(state.selected.has(String(i))){
+          div.classList.add("selected");
+        } else {
+          div.classList.add("available");
+        }
+
+        // click handler
+        div.addEventListener("click", (e)=>{
+          const num = div.dataset.num;
+          if(state.reserved.has(num)) return; // no permite seleccionar reservado
+          if(state.selected.has(num)){
+            state.selected.delete(num);
+            div.classList.remove("selected");
+            div.classList.add("available");
+          } else {
+            state.selected.add(num);
+            div.classList.add("selected");
+            div.classList.remove("available");
+          }
+          updateSummary();
+        });
+
+        gridEl.appendChild(div);
+      }
+      updateSummary();
+    }
+
+    // Actualiza texto resumen
+    function updateSummary(){
+      countSelected.textContent = state.selected.size;
+      const arr = Array.from(state.selected).map(x=>Number(x)).sort((a,b)=>a-b);
+      const text = arr.length ? arr.join(", ") : "—";
+      selectedList.innerHTML = `Boletos seleccionados: <strong id="countSelected">${state.selected.size}</strong> <span style="color:var(--muted); margin-left:10px;">(${text})</span>`;
+    }
+
+    // Confirma y marca como reservado y abre WhatsApp
+    function confirmAndSend(){
+      if(state.selected.size === 0){
+        alert("Selecciona al menos un boleto antes de enviar.");
+        return;
+      }
+      const name = buyerName.value.trim();
+      const phone = buyerPhone.value.trim();
+      if(!name) {
+        if(!confirm("No ingresaste nombre. ¿Deseas continuar sin nombre?")) return;
+      }
+      // Construir mensaje
+      const selectedArr = Array.from(state.selected).map(x=>Number(x)).sort((a,b)=>a-b);
+      const messageLines = [
+        `Solicitud de apartado - ${headerTitle.textContent || "Sorteo"}`,
+        `Nombre: ${name || "—"}`,
+        `Teléfono comprador: ${phone || "—"}`,
+        `Boletos: ${selectedArr.join(", ")}`,
+        `Fecha: ${new Date().toLocaleString()}`
+      ];
+      const message = messageLines.join("\n");
+
+      // Numero de organizador (config)
+      let organizer = configWhats.value.trim() || state.organizerWhatsApp || "";
+      if(!organizer || organizer.includes("PASTE_WHATSAPP_NUMBER_HERE")){
+        if(!confirm("No hay número de WhatsApp configurado del organizador. Se abrirá con número temporal. ¿Deseas continuar?")) {
+          return;
+        }
+        // Si no hay número, usa 'send' to web.whatsapp.com with no number will open whatsapp general page.
+      }
+
+      // Marcar los seleccionados como reservados
+      state.selected.forEach(num=>{
+        state.reserved.add(String(num));
+      });
+      // Guardar
+      saveReserved(Array.from(state.reserved));
+      // Limpiar selection
+      state.selected.clear();
+      renderGrid();
+
+      // Abrir WhatsApp
+      sendWhatsApp(organizer, message);
+    }
+
+    // Construye URL de wa.me o wa link
+    function sendWhatsApp(organizerNumber, message){
+      const encoded = encodeURIComponent(message);
+      // Limpiar formatos
+      let num = organizerNumber.replace(/\s+/g,'');
+      if(num && !num.startsWith("+") && !num.startsWith("http")){
+        // assume numeric with country code, if starts with 0 or missing +, still pass as is
+      }
+      // If there's a number use wa.me/<number> else open web.whatsapp.com
+      if(num && num !== "PASTE_WHATSAPP_NUMBER_HERE"){
+        // Remove plus sign for wa.me
+        const waNum = num.replace(/\+/g,"");
+        const url = `https://wa.me/${waNum}?text=${encoded}`;
+        window.open(url, "_blank");
+      } else {
+        // fallback to web.whatsapp with no recipient (opens main)
+        const url = `https://web.whatsapp.com/send?text=${encoded}`;
+        window.open(url, "_blank");
+      }
+    }
+
+    // Cancela solo la selección actual (no los reservados ya guardados)
+    function cancelSelection(){
+      state.selected.clear();
+      renderGrid();
+    }
+
+    // Exporta lista de reservados (como CSV)
+    function exportReservedCSV(){
+      const arr = Array.from(state.reserved).map(x=>Number(x)).sort((a,b)=>a-b);
+      const csv = "Boletos\n" + arr.join("\n");
+      const blob = new Blob([csv], {type:"text/csv"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "boletos_reservados.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Limpia todo: reserved + selection
+    function clearAll(){
+      if(!confirm("¿Estás seguro? Esto eliminará TODOS los apartados y selecciones guardadas en este navegador.")) return;
+      state.reserved.clear();
+      state.selected.clear();
+      saveReserved([]);
+      renderGrid();
+    }
+
+    // Listeners y eventos
+    btnGenerate.addEventListener("click", ()=>{
+      const n = parseInt(inputCount.value) || 0;
+      if(n <= 0){ alert("Ingresa un número válido de boletos."); return; }
+      state.totalTickets = n;
+      renderGrid();
+    });
+
+    btnSendWhats.addEventListener("click", confirmAndSend);
+    btnCancel.addEventListener("click", cancelSelection);
+    btnClearAll.addEventListener("click", clearAll);
+    btnExport.addEventListener("click", exportReservedCSV);
+
+    // Config panel changes
+    configTitle.addEventListener("input", ()=>{ headerTitle.textContent = configTitle.value; logoText.textContent = (configTitle.value || "S").slice(0,1).toUpperCase(); });
+    configSubtitle.addEventListener("input", ()=>{ headerSubtitle.textContent = configSubtitle.value; });
+    configWhats.addEventListener("input", ()=>{ state.organizerWhatsApp = configWhats.value; });
+    configPrimary.addEventListener("input", ()=>{ applyTheme(configPrimary.value, configAccent.value); });
+    configAccent.addEventListener("input", ()=>{ applyTheme(configPrimary.value, configAccent.value); });
+
+    // Inicialización
+    (function init(){
+      // aplicar configuración inicial desde window.SORTEO_CONFIG
+      initConfigUI();
+      state.totalTickets = Number(inputCount.value) || state.totalTickets;
+      // Actualizar CSS vars desde config
+      applyTheme(
+        window.SORTEO_CONFIG.primaryColor,
+        window.SORTEO_CONFIG.accentColor,
+        window.SORTEO_CONFIG.availableColor,
+        window.SORTEO_CONFIG.reservedColor,
+        window.SORTEO_CONFIG.selectedColor
+      );
+
+      renderGrid();
+
+      // Acciones rápidas: generar al presionar Enter en inputCount
+      inputCount.addEventListener("keydown", (e)=>{ if(e.key === "Enter"){ btnGenerate.click(); } });
+    })();
+
+    // Nota: Los apartados se guardan en localStorage bajo la clave: "sorteo_reserved_v1"
+    // Cambia STORAGE_KEY si quieres mantener múltiples sorteos distintos en el mismo navegador.
+  </script>
+</body>
+</html>
